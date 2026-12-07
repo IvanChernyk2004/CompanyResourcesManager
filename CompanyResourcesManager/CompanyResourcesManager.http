@@ -1,0 +1,6 @@
+@CompanyResourcesManager_HostAddress = http://localhost:5086
+
+GET {{CompanyResourcesManager_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

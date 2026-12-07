@@ -1,0 +1,93 @@
+﻿
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6f9;
+    margin: 0;
+    padding: 30px;
+    color: #333;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    background-color: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+h1 {
+    color: #1f3a5f;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: #666;
+    margin-bottom: 30px;
+}
+
+h2 {
+    color: #1f3a5f;
+    margin-top: 30px;
+}
+
+button {
+    background-color: #1f5f99;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 5px 5px 15px 0;
+}
+
+    button:hover {
+        background-color: #174875;
+    }
+
+input, select {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin: 5px 0 15px;
+    box-sizing: border-box;
+}
+
+#searchInput {
+    width: 300px;
+}
+
+form {
+    max-width: 500px;
+}
+
+    form label {
+        display: block;
+        font-weight: bold;
+        margin-top: 10px;
+    }
+
+    form input, form select {
+        width: 100%;
+    }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 12px;
+    text-align: left;
+}
+
+th {
+    background-color: #eaf0f6;
+    color: #1f3a5f;
+}
+
+tr:nth-child(even) {
+    background-color: #f8fafc;
+}
