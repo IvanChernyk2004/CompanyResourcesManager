@@ -1,0 +1,67 @@
+﻿
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Resource Manager</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Company Resource Manager</h1>
+        <p class="subtitle">System zarządzania sprzętem firmowym</p>
+
+        <h2>Lista urządzeń</h2>
+
+        <input type="text" id="searchInput"
+               placeholder="Szukaj urządzenia...">
+        <button onclick="searchDevices()">Szukaj</button>
+        <button onclick="loadDevices()">Odśwież listę</button>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nazwa</th>
+                    <th>Kategoria</th>
+                    <th>Numer seryjny</th>
+                    <th>Status</th>
+                    <th>Akcje</th>
+                </tr>
+            </thead>
+            <tbody id="deviceList"></tbody>
+        </table>
+
+        <h2>Dodaj / Edytuj urządzenie</h2>
+
+        <form id="deviceForm">
+            <input type="hidden" id="deviceId">
+
+            <label for="name">Nazwa:</label>
+            <input type="text" id="name" required>
+
+            <label for="category">Kategoria:</label>
+            <input type="text" id="category" required>
+
+            <label for="description">Opis:</label>
+            <input type="text" id="description">
+
+            <label for="serialNumber">Numer seryjny:</label>
+            <input type="text" id="serialNumber" required>
+
+            <label for="status">Status:</label>
+            <select id="status">
+                <option value="Available">Dostępny</option>
+                <option value="In Use">W użyciu</option>
+                <option value="Damaged">Uszkodzony</option>
+            </select>
+
+            <button type="submit">Zapisz urządzenie</button>
+            <button type="button" onclick="resetForm()">Wyczyść formularz</button>
+        </form>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
