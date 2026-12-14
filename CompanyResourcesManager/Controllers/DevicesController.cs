@@ -3,9 +3,10 @@ using CompanyResourcesManager.Data;
 using CompanyResourcesManager.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.AspNetCore.Authorization;
 namespace CompanyResourcesManager.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class DevicesController : ControllerBase
@@ -52,6 +53,7 @@ namespace CompanyResourcesManager.Controllers
         }
 
         // POST: api/devices
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<ActionResult<Device>> CreateDevice(Device device)
         {
@@ -76,6 +78,7 @@ namespace CompanyResourcesManager.Controllers
         }
 
         // PUT: api/devices/5
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateDevice(int id, Device device)
         {
@@ -110,6 +113,7 @@ namespace CompanyResourcesManager.Controllers
         }
 
         // DELETE: api/devices/5
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteDevice(int id)
         {
