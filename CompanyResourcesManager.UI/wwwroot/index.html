@@ -4,68 +4,464 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Company Resource Manager</title>
-    <link rel="stylesheet" href="css/style.css">
+    <title>Company Resources Manager</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f3f4f6;
+        }
+
+        section {
+            background: white;
+            padding: 24px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        input, button {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        button {
+            cursor: pointer;
+            background: #2457a7;
+            color: white;
+            border: 0;
+            border-radius: 4px;
+        }
+
+        #message {
+            white-space: pre-wrap;
+        }
+    </style>
 </head>
+
 <body>
-    <div class="container">
-        <h1>Company Resource Manager</h1>
-        <p class="subtitle">System zarządzania sprzętem firmowym</p>
+    <h1>Company Resources Manager</h1>
 
-        <h2>Lista urządzeń</h2>
+    <section>
+        <h2>Logowanie</h2>
 
-        <input type="text" id="searchInput"
-               placeholder="Szukaj urządzenia...">
+        <form id="loginForm">
+            <input id="loginUsername"
+                   placeholder="Nazwa użytkownika"
+                   required>
 
-        <button onclick="searchDevices()">Szukaj</button>
-        <button onclick="loadDevices()">Odśwież listę</button>
+            <input id="loginPassword"
+                   type="password"
+                   placeholder="Hasło"
+                   required>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nazwa</th>
-                    <th>Kategoria</th>
-                    <th>Numer seryjny</th>
-                    <th>Status</th>
-                    <th>Akcje</th>
-                </tr>
-            </thead>
-            <tbody id="deviceList"></tbody>
-        </table>
+            <button type="submit">Zaloguj się</button>
+        </form>
+    </section>
 
-        <h2>Dodaj / Edytuj urządzenie</h2>
+    <section>
+        <h2>Rejestracja</h2>
+
+        <form id="registerForm">
+            <input id="registerUsername"
+                   placeholder="Nazwa użytkownika"
+                   required>
+
+            <input id="registerEmail"
+                   type="email"
+                   placeholder="Adres e-mail"
+                   required>
+
+            <input id="registerPassword"
+                   type="password"
+                   placeholder="Hasło"
+                   required>
+
+            <button type="submit">Zarejestruj się</button>
+        </form>
+    </section>
+
+    <p id="message"></p>
+
+    <section id="devicesSection">
+        <h2>Zarządzanie urządzeniami</h2>
+
+        <input id="searchInput"
+               placeholder="Szukaj urządzenia">
+
+        <button id="searchButton">Szukaj</button>
+
+        <button id="loadDevicesButton">
+            Wyświetl urządzenia
+        </button>
+
+        <div id="devicesList"></div>
+
+        <h3>Dodaj urządzenie</h3>
 
         <form id="deviceForm">
-            <input type="hidden" id="deviceId">
+            <input id="deviceName"
+                   placeholder="Nazwa urządzenia"
+                   required>
 
-            <label for="name">Nazwa:</label>
-            <input type="text" id="name" required>
+            <input id="deviceCategory"
+                   placeholder="Kategoria"
+                   required>
 
-            <label for="category">Kategoria:</label>
-            <input type="text" id="category" required>
+            <input id="deviceDescription"
+                   placeholder="Opis">
 
-            <label for="description">Opis:</label>
-            <input type="text" id="description">
+            <input id="deviceSerialNumber"
+                   placeholder="Numer seryjny"
+                   required>
 
-            <label for="serialNumber">Numer seryjny:</label>
-            <input type="text" id="serialNumber" required>
+            <input id="deviceStatus"
+                   placeholder="Status"
+                   value="Available"
+                   required>
 
-            <label for="status">Status:</label>
-            <select id="status">
-                <option value="Available">Dostępny</option>
-                <option value="In Use">W użyciu</option>
-                <option value="Damaged">Uszkodzony</option>
-            </select>
-
-            <button type="submit">Zapisz urządzenie</button>
-            <button type="button" onclick="resetForm()">
-                Wyczyść formularz
-            </button>
+            <button type="submit">Dodaj urządzenie</button>
         </form>
-    </div>
-
+    </section>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-    <script src="js/app.js"></script>
+    <script>
+        const apiUrl = "http://localhost:5086/api/Auth";
+        const devicesApiUrl = "http://localhost:5086/api/Devices";
+
+        const message = document.getElementById("message");
+        const devicesList = document.getElementById("devicesList");
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("https://localhost:7217/deviceSyncHub", {
+                accessTokenFactory: () => localStorage.getItem("token") || ""
+            })
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on("ReceiveDeviceUpdate", () => {
+            loadDevices();
+        });
+
+        connection.start()
+            .catch(error => console.error("SignalR connection error:", error));
+        let editingDeviceId = null;
+
+        // Load devices
+        async function loadDevices(search = "") {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                message.textContent = "Najpierw zaloguj się.";
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    `${devicesApiUrl}?search=${encodeURIComponent(search)}`,
+                    {
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    message.textContent =
+                        "Nie udało się pobrać urządzeń.";
+                    return;
+                }
+
+                const devices = await response.json();
+                devicesList.innerHTML = "";
+
+                devices.forEach(device => {
+                    const item = document.createElement("div");
+
+                    item.textContent =
+                        `${device.id} | ${device.name} | ${device.category} | ${device.serialNumber} | ${device.status}`;
+
+                    // Edit button
+                    const editButton =
+                        document.createElement("button");
+
+                    editButton.textContent = "Edytuj";
+
+                    editButton.addEventListener("click", () => {
+                        document.getElementById("deviceName").value =
+                            device.name;
+
+                        document.getElementById("deviceCategory").value =
+                            device.category;
+
+                        document.getElementById("deviceDescription").value =
+                            device.description || "";
+
+                        document.getElementById("deviceSerialNumber").value =
+                            device.serialNumber;
+
+                        document.getElementById("deviceStatus").value =
+                            device.status;
+
+                        editingDeviceId = device.id;
+
+                        document.querySelector(
+                            "#deviceForm button[type='submit']"
+                        ).textContent = "Zapisz zmiany";
+
+                        message.textContent =
+                            `Edytujesz urządzenie: ${device.name}`;
+                    });
+
+                    // Delete button
+                    const deleteButton =
+                        document.createElement("button");
+
+                    deleteButton.textContent = "Usuń";
+
+                    deleteButton.addEventListener("click", async () => {
+                        if (!confirm(
+                            "Czy na pewno chcesz usunąć to urządzenie?"
+                        )) {
+                            return;
+                        }
+
+                        const token = localStorage.getItem("token");
+
+                        try {
+                            const response = await fetch(
+                                `${devicesApiUrl}/${device.id}`,
+                                {
+                                    method: "DELETE",
+                                    headers: {
+                                        "Authorization": `Bearer ${token}`
+                                    }
+                                }
+                            );
+
+                            if (response.ok) {
+                                message.textContent =
+                                    "Urządzenie zostało usunięte.";
+
+                                await loadDevices();
+                            } else if (response.status === 403) {
+                                message.textContent =
+                                    "Brak uprawnień administratora.";
+                            } else {
+                                message.textContent =
+                                    `Błąd usuwania urządzenia: ${response.status}`;
+                            }
+                        } catch {
+                            message.textContent =
+                                "Błąd połączenia z API.";
+                        }
+                    });
+
+                    item.appendChild(editButton);
+                    item.appendChild(deleteButton);
+
+                    devicesList.appendChild(item);
+                });
+
+                message.textContent =
+                    `Liczba urządzeń: ${devices.length}`;
+
+            } catch {
+                message.textContent =
+                    "Błąd połączenia z API.";
+            }
+        }
+
+        // Load all devices
+        document.getElementById("loadDevicesButton")
+            .addEventListener("click", () => {
+                loadDevices();
+            });
+
+        // Search devices
+        document.getElementById("searchButton")
+            .addEventListener("click", () => {
+                const search =
+                    document.getElementById("searchInput").value;
+
+                loadDevices(search);
+            });
+
+        // Login
+        document.getElementById("loginForm")
+            .addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                try {
+                    const response = await fetch(
+                        `${apiUrl}/login`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                username:
+                                    document.getElementById(
+                                        "loginUsername"
+                                    ).value,
+
+                                password:
+                                    document.getElementById(
+                                        "loginPassword"
+                                    ).value
+                            })
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        localStorage.setItem("token", data.token);
+
+                        message.textContent =
+                            `Zalogowano: ${data.username}, rola: ${data.role}`;
+                    } else {
+                        message.textContent =
+                            data.message ||
+                            "Logowanie nie powiodło się.";
+                    }
+                } catch {
+                    message.textContent =
+                        "Nie można połączyć się z serwerem API.";
+                }
+            });
+
+        // Registration
+        document.getElementById("registerForm")
+            .addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                try {
+                    const response = await fetch(
+                        `${apiUrl}/register`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                username:
+                                    document.getElementById(
+                                        "registerUsername"
+                                    ).value,
+
+                                email:
+                                    document.getElementById(
+                                        "registerEmail"
+                                    ).value,
+
+                                password:
+                                    document.getElementById(
+                                        "registerPassword"
+                                    ).value
+                            })
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    message.textContent = response.ok
+                        ? "Rejestracja zakończona pomyślnie."
+                        : (
+                            data.message ||
+                            "Rejestracja nie powiodła się."
+                        );
+
+                } catch {
+                    message.textContent =
+                        "Nie można połączyć się z serwerem API.";
+                }
+            });
+
+        // Add or update device
+        document.getElementById("deviceForm")
+            .addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const token = localStorage.getItem("token");
+
+                if (!token) {
+                    message.textContent = "Najpierw zaloguj się.";
+                    return;
+                }
+
+                const device = {
+                    id: editingDeviceId,
+                    name:
+                        document.getElementById("deviceName").value,
+
+                    category:
+                        document.getElementById("deviceCategory").value,
+
+                    description:
+                        document.getElementById("deviceDescription").value,
+
+                    serialNumber:
+                        document.getElementById("deviceSerialNumber").value,
+
+                    status:
+                        document.getElementById("deviceStatus").value
+                };
+
+                const isEditing = editingDeviceId !== null;
+
+                try {
+                    const response = await fetch(
+                        isEditing
+                            ? `${devicesApiUrl}/${editingDeviceId}`
+                            : devicesApiUrl,
+                        {
+                            method: isEditing ? "PUT" : "POST",
+
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Authorization": `Bearer ${token}`
+                            },
+
+                            body: JSON.stringify(device)
+                        }
+                    );
+
+                    if (response.status === 201 ||
+                        response.status === 204) {
+
+                        message.textContent = isEditing
+                            ? "Urządzenie zostało zaktualizowane."
+                            : "Urządzenie zostało dodane.";
+
+                        editingDeviceId = null;
+
+                        document.getElementById("deviceForm").reset();
+
+                        document.querySelector(
+                            "#deviceForm button[type='submit']"
+                        ).textContent = "Dodaj urządzenie";
+
+                        await loadDevices();
+
+                    } else if (response.status === 403) {
+                        message.textContent =
+                            "Brak uprawnień administratora.";
+
+                    } else {
+                        message.textContent =
+                            `Błąd zapisywania urządzenia: ${response.status}`;
+                    }
+
+                } catch {
+                    message.textContent =
+                        "Błąd połączenia z API.";
+                }
+            });
+    </script>
 </body>
 </html>
