@@ -11,10 +11,14 @@ namespace CompanyResourcesManager.Controllers
     public class DevicesController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly CompanyResourcesManager.Sync.RabbitMqPublisher _publisher;
 
-        public DevicesController(AppDbContext context)
+        public DevicesController(
+            AppDbContext context,
+            CompanyResourcesManager.Sync.RabbitMqPublisher publisher)
         {
             _context = context;
+            _publisher = publisher;
         }
 
         // GET: api/devices
@@ -54,6 +58,17 @@ namespace CompanyResourcesManager.Controllers
             _context.Devices.Add(device);
             await _context.SaveChangesAsync();
 
+            var message = new CompanyResourcesManager.Sync.SyncMessage
+            {
+                DeviceId = device.Id,
+                Action = "Created",
+                Data = System.Text.Json.JsonSerializer.Serialize(device)
+            };
+
+            await _publisher.PublishAsync(
+                new CompanyResourcesManager.Sync.SyncMessageSerializer()
+                    .Serialize(message));
+
             return CreatedAtAction(
                 nameof(GetDevice),
                 new { id = device.Id },
@@ -72,6 +87,16 @@ namespace CompanyResourcesManager.Controllers
             try
             {
                 await _context.SaveChangesAsync();
+                var message = new CompanyResourcesManager.Sync.SyncMessage
+                {
+                    DeviceId = device.Id,
+                    Action = "Updated",
+                    Data = System.Text.Json.JsonSerializer.Serialize(device)
+                };
+
+                await _publisher.PublishAsync(
+                    new CompanyResourcesManager.Sync.SyncMessageSerializer()
+                        .Serialize(message));
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -96,7 +121,19 @@ namespace CompanyResourcesManager.Controllers
             _context.Devices.Remove(device);
             await _context.SaveChangesAsync();
 
+            var message = new CompanyResourcesManager.Sync.SyncMessage
+            {
+                DeviceId = device.Id,
+                Action = "Deleted",
+                Data = System.Text.Json.JsonSerializer.Serialize(device)
+            };
+
+            await _publisher.PublishAsync(
+                new CompanyResourcesManager.Sync.SyncMessageSerializer()
+                    .Serialize(message));
+
             return NoContent();
         }
     }
 }
+  

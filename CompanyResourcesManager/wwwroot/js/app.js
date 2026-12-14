@@ -139,4 +139,25 @@ document.getElementById('deviceForm').addEventListener('submit', async function 
     }
 });
 
-document.addEventListener('DOMContentLoaded', loadDevices);
+const connection = new signalR.HubConnectionBuilder()
+    .withUrl("/deviceSyncHub")
+    .withAutomaticReconnect()
+    .build();
+
+connection.on("ReceiveDeviceUpdate", async (message) => {
+    console.log("Synchronization message received:", message);
+
+    const search = document.getElementById('searchInput').value;
+    await loadDevices(search);
+});
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadDevices();
+
+    try {
+        await connection.start();
+        console.log("SignalR connected.");
+    } catch (error) {
+        console.error("SignalR connection error:", error);
+    }
+});
