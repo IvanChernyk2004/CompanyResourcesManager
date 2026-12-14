@@ -1,24 +1,27 @@
 
+using System.Text;
 using CompanyResourcesManager.Data;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using System.Text;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowUI", policy =>
     {
         policy.WithOrigins("https://localhost:7265")
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .AllowCredentials();
     });
 });
-var jwtSettings = builder.Configuration.GetSection("Jwt");
 
+var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
 
 builder.Services.AddAuthentication(options =>
@@ -40,7 +43,9 @@ builder.Services.AddAuthentication(options =>
         ClockSkew = TimeSpan.Zero
     };
 });
+
 builder.Services.AddScoped<CompanyResourcesManager.Services.JwtService>();
+
 builder.Services.AddSignalR();
 
 builder.Services.AddSingleton<CompanyResourcesManager.Sync.RabbitMqConsumer>();
@@ -49,12 +54,12 @@ builder.Services.AddSingleton<CompanyResourcesManager.Sync.RabbitMqPublisher>();
 builder.Services.AddSingleton<CompanyResourcesManager.Sync.SyncMessageSerializer>();
 builder.Services.AddSingleton<CompanyResourcesManager.Sync.SyncConflictDetector>();
 
-
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -100,13 +105,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("AllowUI");
-app.UseDefaultFiles();
-app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-
 app.MapHub<CompanyResourcesManager.Sync.DeviceSyncHub>("/deviceSyncHub");
 
 app.Run();

@@ -128,14 +128,26 @@
             <button type="submit">Dodaj urządzenie</button>
         </form>
     </section>
-
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
     <script>
         const apiUrl = "http://localhost:5086/api/Auth";
         const devicesApiUrl = "http://localhost:5086/api/Devices";
 
         const message = document.getElementById("message");
         const devicesList = document.getElementById("devicesList");
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("https://localhost:7217/deviceSyncHub", {
+                accessTokenFactory: () => localStorage.getItem("token") || ""
+            })
+            .withAutomaticReconnect()
+            .build();
 
+        connection.on("ReceiveDeviceUpdate", () => {
+            loadDevices();
+        });
+
+        connection.start()
+            .catch(error => console.error("SignalR connection error:", error));
         let editingDeviceId = null;
 
         // Load devices
