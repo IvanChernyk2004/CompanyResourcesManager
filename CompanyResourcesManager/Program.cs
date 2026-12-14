@@ -6,6 +6,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+builder.Services.AddSignalR();
+
+builder.Services.AddSingleton<CompanyResourcesManager.Sync.RabbitMqConsumer>();
+builder.Services.AddHostedService<CompanyResourcesManager.Sync.RabbitMqBackgroundService>();
+builder.Services.AddSingleton<CompanyResourcesManager.Sync.RabbitMqPublisher>();
+builder.Services.AddSingleton<CompanyResourcesManager.Sync.SyncMessageSerializer>();
+builder.Services.AddSingleton<CompanyResourcesManager.Sync.SyncConflictDetector>();
+
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -26,15 +35,17 @@ if (app.Environment.IsDevelopment())
             "./v1/swagger.json",
             "CompanyResourcesManager API v1");
     });
-
-    app.UseHttpsRedirection();
-
-    app.UseDefaultFiles();
-    app.UseStaticFiles();
-
-    app.UseAuthorization();
-
-    app.MapControllers();
-
-    app.Run();
 }
+
+app.UseHttpsRedirection();
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.MapHub<CompanyResourcesManager.Sync.DeviceSyncHub>("/deviceSyncHub");
+
+app.Run();
