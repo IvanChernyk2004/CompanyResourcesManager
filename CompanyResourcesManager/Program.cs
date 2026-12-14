@@ -5,7 +5,16 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("UiPolicy", policy =>
+    {
+        policy.WithOrigins("http://localhost:5034")
+      .AllowAnyHeader()
+      .AllowAnyMethod()
+      .AllowCredentials();
+    });
+});
 builder.Services.AddSignalR();
 
 builder.Services.AddSingleton<CompanyResourcesManager.Sync.RabbitMqConsumer>();
@@ -41,7 +50,7 @@ app.UseHttpsRedirection();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
-
+app.UseCors("UiPolicy");
 app.UseAuthorization();
 
 app.MapControllers();
